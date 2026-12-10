@@ -177,15 +177,21 @@ try{ BiribolAnim.logo(document.getElementById("logo-anim"), "lmb", { entrada:tru
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInAnonymously, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { initializeFirestore, persistentLocalCache, collection, doc, onSnapshot, setDoc, updateDoc, deleteDoc, writeBatch } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { initializeFirestore, persistentLocalCache, collection, doc, onSnapshot, setDoc, updateDoc, deleteDoc, writeBatch } from "./contingencia.js";
 import { firebaseConfig, ADMIN_EMAILS } from "./config.js";
 import { montarTorneio } from "./torneio.js";
+import { montarSeguranca } from "./seguranca.js";
 import { DOMINIO, entrarEditor, trocarSenha, criarEditor, ouvirEditores, ouvirSouEditor, removerEditor, usuarioDe, mudarPapel, nomePapel } from "./acesso.js";
 
 const app = initializeApp(firebaseConfig), auth = getAuth(app);
 let db; try { db = initializeFirestore(app, { localCache: persistentLocalCache() }); } catch (e) { db = initializeFirestore(app, {}); }
 const $ = id => document.getElementById(id);
 function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("on"); clearTimeout(toast.t); toast.t=setTimeout(()=>t.classList.remove("on"),3200); }
+// Backup, restauração, monitor e caixa de saída (seguranca.js + contingencia.js)
+const SEG = montarSeguranca({ db, app:"lmb", nome:"LMB – Liga Metropolitana de Biribol", cor:"#0b2554", toast:m=>toast(m), botaoEm: document.querySelector("footer"),
+  papel: () => isAdmin ? "org" : isGestor ? "gestor" : isEditor ? "editor" : null, autor: () => user && user.email || "",
+  colecoes: [ { col:"lmb_torneios", rotulo:"Torneios e etapas", sub:["jogos"], restaura:"editor" } ],
+  aoVivo: ["lmb"] });
 
 let user=null, isAdmin=false, isGestor=false, isEditor=false, pararEditor=null, pararLista=null;
 const torneio = montarTorneio({ db, fs:{ collection, doc, onSnapshot, setDoc, updateDoc, deleteDoc, writeBatch }, rodizio:true, cartoesLiga:true, statsEquipe:true, rotuloStats:"Estatísticas Geral", aoVivo:{ app:"lmb", canal:{ id:"UC8NzFZxYbM-XXdNFXOEk6vw", handle:"ligametropolitanadebiribol" }, instagram:"biribolligametropolitana" }, midias:{ app:"lmb", perfis:[{ usuario:"biribolligametropolitana", nome:"Liga Metropolitana de Biribol" }], hashtags:"#biribol #ligametropolitanadebiribol #LMB" }, autor:()=>user ? (user.email||"") : null, esporte:"biribol", col:"lmb_torneios", maxAtletas:8, toast,
@@ -222,6 +228,7 @@ function atualizar(){
   if ($("ed-papel-l")) $("ed-papel-l").hidden = !isAdmin;
   if (!(isAdmin||isGestor)){ $("ed-painel").hidden = true; if (pararLista){ pararLista(); pararLista=null; } }
   torneio.atualizarPermissao();
+  SEG.atualizar();
 }
 $("btn-editor").onclick=()=>{ $("acesso").hidden=false; $("form-senha").hidden=true; $("form-editor").hidden=false; $("lg-usuario").focus(); };
 $("lg-cancelar").onclick=fecharAcesso; $("nv-cancelar").onclick=fecharAcesso;
